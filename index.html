@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criminal Defense AI - Fáze 8</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: #0a192f; color: #e0e0e0; min-height: 100vh; display: flex; flex-direction: column; }
+        :root {
+            --bg-primary: #0a192f; --bg-secondary: #112240; --bg-card: #1a2a4a;
+            --gold: #d4af37; --gold-light: #f5e6a3; --text-secondary: #a0a0b0;
+            --border: #2a3a5a; --success: #4caf50; --danger: #f44336; --warning: #ff9800;
+            --urgent-red: #ff1744; --urgent-orange: #ff9100; --urgent-yellow: #ffea00;
+        }
+        #login-screen { display: flex; justify-content: center; align-items: center; height: 100vh; background: radial-gradient(ellipse at center, #112240 0%, #0a192f 100%); }
+        .login-box { background: var(--bg-secondary); padding: 40px 50px; border-radius: 12px; border: 1px solid var(--gold); width: 380px; text-align: center; }
+        .login-box h1 { color: var(--gold); font-size: 28px; }
+        .login-box input { width: 100%; padding: 12px; margin-bottom: 12px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; color: #fff; }
+        .login-box button { width: 100%; padding: 12px; background: var(--gold); border: none; border-radius: 6px; color: #0a192f; font-weight: 700; cursor: pointer; }
+        #app { display: none; flex-direction: column; min-height: 100vh; }
+        .navbar { background: var(--bg-secondary); padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+        .navbar .logo { font-size: 22px; font-weight: 700; color: var(--gold); }
+        .menu { background: var(--bg-secondary); padding: 12px 30px; display: flex; gap: 30px; border-bottom: 1px solid var(--border); }
+        .menu-item { color: var(--text-secondary); cursor: pointer; font-size: 15px; padding: 6px 0; border-bottom: 2px solid transparent; }
+        .menu-item.active { color: var(--gold); border-bottom-color: var(--gold); }
+        #content { flex: 1; padding: 30px; max-width: 1200px; margin: 0 auto; width: 100%; }
+        .dashboard-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .btn-primary { background: var(--gold); color: #0a192f; border: none; padding: 10px 24px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+        .btn-secondary { background: transparent; border: 1px solid var(--gold); color: var(--gold); padding: 8px 18px; border-radius: 6px; cursor: pointer; }
+        .cases-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .case-card { background: var(--bg-card); border-radius: 8px; padding: 20px; border: 1px solid var(--border); cursor: pointer; position: relative; }
+        .case-card:hover { border-color: var(--gold); }
+        .case-card h3 { color: var(--gold); }
+        .urgent-badge { position: absolute; top: -6px; right: -6px; background: var(--urgent-red); color: #fff; border-radius: 50%; width: 20px; height: 20px; font-size: 10px; display: flex; align-items: center; justify-content: center; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 70% { transform: scale(1.1); } }
+        .deadline-indicator { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+        .deadline-red { background: var(--urgent-red); animation: pulse 1.5s infinite; }
+        .deadline-orange { background: var(--urgent-orange); }
+        .deadline-yellow { background: var(--urgent-yellow); }
+        .deadline-green { background: var(--success); }
+        .detail-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .detail-header h2 { font-size: 26px; color: var(--gold); }
+        .detail-section { background: var(--bg-card); border-radius: 8px; padding: 20px; margin-bottom: 20px; border: 1px solid var(--border); }
+        .detail-section h4 { color: var(--text-secondary); font-size: 14px; text-transform: uppercase; }
+        .detail-section .field { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(4px); }
+        .modal-overlay.active { display: flex; }
+        .modal { background: var(--bg-secondary); padding: 35px 40px; border-radius: 10px; border: 1px solid var(--gold); width: 480px; max-width: 90%; }
+        .modal h2 { color: var(--gold); margin-bottom: 18px; }
+        .modal input, .modal select { width: 100%; padding: 10px; margin-bottom: 12px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; color: #fff; }
+        .modal .btn-row { display: flex; gap: 12px; justify-content: flex-end; margin-top: 10px; }
+        .modal .btn-cancel { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); padding: 8px 24px; border-radius: 6px; cursor: pointer; }
+        .modal .btn-save { background: var(--gold); color: #0a192f; padding: 8px 24px; border-radius: 6px; cursor: pointer; border: none; }
+        .file-upload-area { border: 2px dashed var(--border); border-radius: 8px; padding: 30px; text-align: center; cursor: pointer; transition: 0.3s; margin-bottom: 12px; }
+        .file-upload-area:hover { border-color: var(--gold); }
+        .file-upload-area .icon { font-size: 40px; display: block; }
+        .file-upload-area .filename { color: var(--gold); margin-top: 6px; font-weight: 600; }
+        .doc-item { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; }
+        .doc-item .doc-name { color: #fff; font-weight: 500; }
+        .doc-item .doc-actions { display: flex; gap: 6px; }
+        .doc-item .doc-actions .btn-analyze { background: var(--gold); color: #0a192f; padding: 4px 12px; border-radius: 4px; font-size: 12px; border: none; cursor: pointer; }
+        .deadline-table { width: 100%; border-collapse: collapse; }
+        .deadline-table th { text-align: left; color: var(--text-secondary); font-size: 12px; text-transform: uppercase; padding: 8px 4px; border-bottom: 1px solid var(--border); }
+        .deadline-table td { padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .deadline-table .urgent-row { background: rgba(255, 23, 68, 0.1); }
+        .tag { background: var(--gold); color: #0a192f; padding: 3px 10px; border-radius: 12px; font-size: 11px; display: inline-block; margin: 2px; }
+        .tag-keyword { background: #2a3a5a; color: #e0e0e0; padding: 3px 10px; border-radius: 12px; font-size: 11px; display: inline-block; margin: 2px; }
+        @media (max-width: 600px) { .menu { flex-wrap: wrap; } .cases-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h1>⚖️ CRIMINAL DEFENSE</h1>
+            <div style="color:var(--text-secondary);margin-bottom:20px;">AI Analyzátor trestných činů</div>
+            <input type="text" id="login-user" placeholder="Uživatelské jméno" value="advokat">
+            <input type="password" id="login-pass" placeholder="Heslo" value="123456">
+            <button onclick="handleLogin()">Přihlásit se</button>
+            <div id="login-error" style="color:var(--danger);margin-top:10px;"></div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="app">
+        <div class="navbar">
+            <div class="logo">⚖️ Criminal<span style="color:#fff;font-weight:300;">Defense</span></div>
+            <div style="display:flex;align-items:center;gap:20px;">
+                <span id="username-display">advokat</span>
+                <button onclick="handleLogout()" style="background:transparent;border:1px solid var(--border);color:var(--text-secondary);padding:6px 16px;border-radius:4px;cursor:pointer;">Odhlásit</button>
+            </div>
+        </div>
+        <div class="menu">
+            <div class="menu-item active" data-view="dashboard" onclick="loadView('dashboard')">Dashboard</div>
+            <div class="menu-item" data-view="cases" onclick="loadView('cases')">Případy</div>
+            <div class="menu-item" data-view="analysis" onclick="loadView('analysis')">Analýza</div>
+            <div class="menu-item" data-view="settings" onclick="loadView('settings')">Nastavení</div>
+        </div>
+        <div id="content"></div>
+    </div>
+
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal-content"></div>
+    </div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        // ============================================================
+        // APP CORE
+        // ============================================================
+        const APP = {
+            _data: {
+                cases: [],
+                users: [{ username: 'advokat', password: '123456', name: 'JUDr. Martin Novák' }]
+            },
+            currentUser: null,
+            currentView: 'dashboard',
+
+            init() {
+                const stored = localStorage.getItem('criminalAI_data');
+                if (stored) {
+                    try {
+                        this._data = JSON.parse(stored);
+                    } catch(e) {
+                        this._data = { cases: [], users: [{ username: 'advokat', password: '123456', name: 'JUDr. Martin Novák' }] };
+                    }
+                }
+            },
+            save() {
+                localStorage.setItem('criminalAI_data', JSON.stringify(this._data));
+            },
+            getCases() { return this._data.cases; },
+            getCase(id) { return this._data.cases.find(c => c.id === id); },
+            addCase(c) { this._data.cases.push(c); this.save(); },
+            updateCase(id, updates) {
+                const idx = this._data.cases.findIndex(c => c.id === id);
+                if (idx > -1) { this._data.cases[idx] = { ...this._data.cases[idx], ...updates }; this.save(); }
+            },
+            deleteCase(id) {
+                this._data.cases = this._data.cases.filter(c => c.id !== id);
+                this.save();
+            }
+        };
+
+        // ============================================================
+        // AUTH
+        // ============================================================
+        function handleLogin() {
+            const username = document.getElementById('login-user').value.trim();
+            const password = document.getElementById('login-pass').value.trim();
+            const found = APP._data.users.find(u => u.username === username && u.password === password);
+            if (found) {
+                APP.currentUser = found;
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('app').style.display = 'flex';
+                document.getElementById('username-display').textContent = found.name;
+                loadView('dashboard');
+                document.getElementById('login-error').textContent = '';
+            } else {
+                document.getElementById('login-error').textContent = 'Nesprávné jméno nebo heslo.';
+            }
+        }
+
+        function handleLogout() {
+            APP.currentUser = null;
+            document.getElementById('app').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'flex';
+            document.getElementById('login-pass').value = '';
+            document.getElementById('login-error').textContent = '';
+        }
+
+        // ============================================================
+        // DEADLINES
+        // ============================================================
+        function calculateDeadlines(caseData) {
+            if (!caseData) return [];
+            const now = new Date();
+            const deadlines = [];
+
+            if (caseData.judgmentDate) {
+                const judgment = new Date(caseData.judgmentDate);
+                const appeal = new Date(judgment);
+                appeal.setDate(appeal.getDate() + 8);
+                const days = Math.floor((appeal - now) / (1000 * 60 * 60 * 24));
+                deadlines.push({
+                    type: 'odvolani',
+                    label: 'Odvolání (8 dnů od rozsudku)',
+                    deadline: appeal,
+                    daysLeft: days,
+                    caseId: caseData.id,
+                    caseName: caseData.clientName
+                });
+            }
+
+            if (caseData.custodyDate) {
+                const custody = new Date(caseData.custodyDate);
+                const custodyEnd = new Date(custody);
+                custodyEnd.setMonth(custodyEnd.getMonth() + 2);
+                const days = Math.floor((custodyEnd - now) / (1000 * 60 * 60 * 24));
+                if (days < 30) {
+                    deadlines.push({
+                        type: 'vazba',
+                        label: 'Konec vazby (2 měsíce)',
+                        deadline: custodyEnd,
+                        daysLeft: days,
+                        caseId: caseData.id,
+                        caseName: caseData.clientName
+                    });
+                }
+            }
+
+            if (caseData.createdAt) {
+                const created = new Date(caseData.createdAt);
+                const final = new Date(created);
+                final.setDate(final.getDate() + 90);
+                const cassation = new Date(final);
+                cassation.setMonth(cassation.getMonth() + 2);
+                const days = Math.floor((cassation - now) / (1000 * 60 * 60 * 24));
+                deadlines.push({
+                    type: 'dovolani',
+                    label: 'Dovolání (2 měsíce od právní moci)',
+                    deadline: cassation,
+                    daysLeft: days,
+                    caseId: caseData.id,
+                    caseName: caseData.clientName
+                });
+            }
+
+            return deadlines;
+        }
+
+        function getDeadlineColor(days) {
+            if (days < 0 || days <= 3) return 'deadline-red';
+            if (days <= 7) return 'deadline-orange';
+            if (days <= 14) return 'deadline-yellow';
+            return 'deadline-green';
+        }
+
+        function getAllDeadlines() {
+            let all = [];
+            APP.getCases().forEach(c => {
+                const dl = calculateDeadlines(c);
+                all = all.concat(dl);
+            });
+            all.sort((a, b) => a.daysLeft - b.daysLeft);
+            return all;
+        }
+
+        // ============================================================
+        // AUTOMATICKÉ EXTRAHOVÁNÍ (VŠECHNA POLE)
+        // ============================================================
+        function extractClientInfo(text) {
+            const info = { 
+                clientName: '', 
+                birthDate: '', 
+                birthId: '', 
+                dataBox: '',
+                address: '', 
+                spisZnacka: '', 
+                judge: '', 
+                prosecutor: '',
+                obvineni: [] 
+            };
+
+            // 1. JMÉNO KLIENTA
+            const namePatterns = [
+                /obviněný\s*:\s*([A-Za-zÁ-Žá-ž\s]+)/i,
+                /jméno\s*:\s*([A-Za-zÁ-Žá-ž\s]+)/i,
+                /klient\s*:\s*([A-Za-zÁ-Žá-ž\s]+)/i,
+                /obviněného\s*([A-Za-zÁ-Žá-ž\s]+)/i
+            ];
+            for (const p of namePatterns) {
+                const m = text.match(p);
+                if (m) { info.clientName = m[1].trim(); break; }
+            }
+
+            // 2. DATUM NAROZENÍ
+            const birthPatterns = [
+                /narozen\s*(\d{1,2}\.\s*\d{1,2}\.\s*\d{4})/i,
+                /datum narození\s*:\s*(\d{1,2}\.\s*\d{1,2}\.\s*\d{4})/i,
+                /nar\.\s*(\d{1,2}\.\s*\d{1,2}\.\s*\d{4})/i,
+                /narozena\s*(\d{1,2}\.\s*\d{1,2}\.\s*\d{4})/i
+            ];
+            for (const p of birthPatterns) {
+                const m = text.match(p);
+                if (m) { info.birthDate = m[1].trim(); break; }
+            }
+
+            // 3. RODNÉ ČÍSLO (formát: 123456/1234, 1234561234)
+            const birthIdPatterns = [
+                /rodné číslo\s*:\s*(\d{6}\/\d{4})/i,
+                /r\.č\.\s*(\d{6}\/\d{4})/i,
+                /rod.č.\s*(\d{6}\/\d{4})/i,
+                /rc\s*:\s*(\d{6}\/\d{4})/i,
+                /rodné číslo\s*:\s*(\d{10})/i,
+                /r\.č\.\s*(\d{10})/i
+            ];
+            for (const p of birthIdPatterns) {
+                const m = text.match(p);
+                if (m) { info.birthId = m[1].trim(); break; }
+            }
+
+            // 4. DATOVÁ SCHRÁNKA (formát: abcdefgh, IDDS: abcdefgh)
+            const dataBoxPatterns = [
+                /datová schránka\s*:\s*([a-z0-9]{7,12})/i,
+                /IDS\s*:\s*([a-z0-9]{7,12})/i,
+                /datová schránka\s*([a-z0-9]{7,12})/i
+            ];
+            for (const p of dataBoxPatterns) {
+                const m = text.match(p);
+                if (m) { info.dataBox = m[1].trim(); break; }
+            }
+
+            // 5. TRVALÉ BYDLIŠTĚ
+            const addressPatterns = [
+                /bydliště\s*:\s*([A-Za-zÁ-Žá-ž0-9\s,\.\-]+)/i,
+                /trvalé bydliště\s*:\s*([A-Za-zÁ-Žá-ž0-9\s,\.\-]+)/i,
+                /adresa\s*:\s*([A-Za-zÁ-Žá-ž0-9\s,\.\-]+)/i,
+                /trvale bytem\s*([A-Za-zÁ-Žá-ž0-9\s,\.\-]+)/i,
+                /bytem\s*([A-Za-zÁ-Žá-ž0-9\s,\.\-]+)/i
+            ];
+            for (const p of addressPatterns) {
+                const m = text.match(p);
+                if (m) { info.address = m[1].trim(); break; }
+            }
+
+            // 6. SPISOVÁ ZNAČKA (včetně KRPA, KRP, KŘP)
+            const spisPatterns = [
+                /spisová značka\s*:\s*([A-Za-z0-9\s\/\-]+)/i,
+                /č\.\s*jednací\s*:\s*([A-Za-z0-9\s\/\-]+)/i,
+                /č\.j\.\s*([A-Za-z0-9\s\/\-]+)/i,
+                /1\s*T\s*\d+\/\d+/i,
+                /krpa\s*[\-]?\s*([A-Za-z0-9\-]+)/i,
+                /krp\s*[\-]?\s*([A-Za-z0-9\-]+)/i,
+                /křp\s*[\-]?\s*([A-Za-z0-9\-]+)/i
+            ];
+            for (const p of spisPatterns) {
+                const m = text.match(p);
+                if (m) { info.spisZnacka = m[1].trim(); break; }
+            }
+
+            // 7. SOUDCE (včetně titulů JUDr., Mgr.)
+            const judgePatterns = [
+                /soudce\s*:\s*([A-Za-zÁ-Žá-ž\s]+)/i,
+                /soudce\s*([A-Za-zÁ-Žá-ž\s]+)/i,
+                /předseda senátu\s*:\s*([A-Za-zÁ-Žá-ž\s]+)/i,
+                /soudkyně\s*:\s*([A-Za-zÁ-Žá-ž\s]+)/i,
+                /juDr\.\s*([A-Za-zÁ-Žá-ž\s]+)/i
+            ];
+            for (const p of judgePatterns) {
+                const m = text.match(p);
+                if (m) { info.judge = m[1].trim(); break; }
+            }
+
+            // 8. STÁTNÍ ZÁSTUPCE
+            const prosecutorPatterns = [
+                /státní zástupce\s*:\s*([A-Za-zÁ-Žá-ž\s]+)/i,
+                /státní zástupkyně\s*:\s*([A-Za-zÁ-Žá-ž\s]+)/i,
+                /zástupce\s*:\s*([A-Za-zÁ-Žá-ž\s]+)/i,
+                /mgR\.\s*([A-Za-zÁ-Žá-ž\s]+)/i,
+                /juDr\.\s*([A-Za-zÁ-Žá-ž\s]+)/i
+            ];
+            for (const p of prosecutorPatterns) {
+                const m = text.match(p);
+                if (m) { info.prosecutor = m[1].trim(); break; }
+            }
+
+            // 9. PARAGRAFY
+            const paraRegex = /§\s*(\d+[a-z]?)/gi;
+            let match;
+            while ((match = paraRegex.exec(text)) !== null) {
+                info.obvineni.push(match[1]);
+            }
+            info.obvineni = [...new Set(info.obvineni)];
+
+            return info;
+        }
+
+        // ============================================================
+        // VIEWS
+        // ============================================================
+        function loadView(viewName) {
+            APP.currentView = viewName;
+            document.querySelectorAll('.menu-item').forEach(el => {
+                el.classList.toggle('active', el.dataset.view === viewName);
+            });
+            const content = document.getElementById('content');
+            switch(viewName) {
+                case 'dashboard': renderDashboard(content); break;
+                case 'cases': renderCases(content); break;
+                case 'analysis': renderAnalysis(content); break;
+                case 'settings': renderSettings(content); break;
+            }
+        }
+
+        function renderDashboard(container) {
+            const cases = APP.getCases();
+            const allDeadlines = getAllDeadlines();
+            const urgent = allDeadlines.filter(d => d.daysLeft <= 3);
+            container.innerHTML = `
+                <div class="dashboard-header">
+                    <h2>📋 Přehled</h2>
+                    <button class="btn-primary" onclick="openNewCaseModal()">+ Nový případ</button>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-bottom:30px;">
+                    <div style="background:var(--bg-card);padding:16px;border-radius:6px;border-left:4px solid var(--gold);">
+                        <div style="color:var(--text-secondary);font-size:13px;">Celkem</div>
+                        <div style="font-size:28px;">${cases.length}</div>
+                    </div>
+                    <div style="background:var(--bg-card);padding:16px;border-radius:6px;border-left:4px solid var(--danger);">
+                        <div style="color:var(--text-secondary);font-size:13px;">⏰ Lhůty do 3 dnů</div>
+                        <div style="font-size:28px;color:var(--danger);">${urgent.length}</div>
+                    </div>
+                </div>
+                ${allDeadlines.length > 0 ? `
+                    <div style="margin-bottom:20px;">
+                        <h3 style="color:var(--text-secondary);margin-bottom:12px;">⏰ Aktivní lhůty</h3>
+                        <table class="deadline-table">
+                            <thead><tr><th>Případ</th><th>Typ</th><th>Lhůta do</th><th>Zbývá</th></tr></thead>
+                            <tbody>
+                                ${allDeadlines.slice(0,10).map(d => `
+                                    <tr class="${d.daysLeft <= 3 ? 'urgent-row' : ''}" onclick="openCaseDetail('${d.caseId}')" style="cursor:pointer;">
+                                        <td>${d.caseName}</td>
+                                        <td>${d.label}</td>
+                                        <td>${d.deadline.toLocaleDateString()}</td>
+                                        <td><span class="deadline-indicator ${getDeadlineColor(d.daysLeft)}"></span>${d.daysLeft < 0 ? 'PROPADLO' : d.daysLeft + ' dnů'}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                ` : ''}
+                <h3 style="color:var(--text-secondary);margin-bottom:14px;">Poslední případy</h3>
+                <div class="cases-grid">
+                    ${cases.length === 0 ? `
+                        <div class="empty-state" style="grid-column:1/-1;text-align:center;padding:50px 0;color:var(--text-secondary);">
+                            <h3>Zatím žádné případy</h3>
+                            <p>Klikněte na "Nový případ" a začněte.</p>
+                        </div>
+                    ` : cases.slice(0,6).map(c => `
+                        <div class="case-card" onclick="openCaseDetail('${c.id}')">
+                            ${c.status === 'urgent' ? '<div class="urgent-badge">!</div>' : ''}
+                            <h3>${c.clientName || 'Nejmenovaný'}</h3>
+                            <div class="meta">${c.spisZnacka || 'bez spis. značky'}</div>
+                            <div class="tags">${(c.obvineni || []).map(p => `<span class="tag">§${p}</span>`).join('')}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderCases(container) {
+            const cases = APP.getCases();
+            container.innerHTML = `
+                <div class="dashboard-header">
+                    <h2>📂 Všechny případy</h2>
+                    <button class="btn-primary" onclick="openNewCaseModal()">+ Nový případ</button>
+                </div>
+                <div class="cases-grid">
+                    ${cases.length === 0 ? `
+                        <div class="empty-state" style="grid-column:1/-1;text-align:center;padding:50px 0;color:var(--text-secondary);">
+                            <h3>Žádné případy</h3>
+                        </div>
+                    ` : cases.map(c => `
+                        <div class="case-card" onclick="openCaseDetail('${c.id}')">
+                            ${c.status === 'urgent' ? '<div class="urgent-badge">!</div>' : ''}
+                            <h3>${c.clientName || 'Nejmenovaný'}</h3>
+                            <div class="meta">${c.spisZnacka || 'bez spis. značky'} • ${c.status}</div>
+                            <div class="tags">${(c.obvineni || []).map(p => `<span class="tag">§${p}</span>`).join('')}</div>
+                            <div class="actions" style="margin-top:12px;display:flex;gap:8px;">
+                                <button class="btn-secondary" onclick="event.stopPropagation();openCaseDetail('${c.id}')">Otevřít</button>
+                                <button class="btn-danger" onclick="event.stopPropagation();deleteCase('${c.id}')">Smazat</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderAnalysis(container) {
+            const cases = APP.getCases();
+            container.innerHTML = `
+                <div class="dashboard-header"><h2>🧠 AI Analýza trestných činů</h2></div>
+                <div class="detail-section">
+                    <h4>Krok 1: Vyberte případ a dokument</h4>
+                    <select id="analysis-case-select" style="width:100%;padding:10px;background:var(--bg-primary);border:1px solid var(--border);border-radius:6px;color:#fff;font-size:14px;margin-bottom:12px;">
+                        ${cases.map(c => `<option value="${c.id}">${c.clientName || 'Nejmenovaný'} (${c.spisZnacka || 'bez spis. značky'})</option>`).join('')}
+                    </select>
+                    <select id="analysis-doc-select" style="width:100%;padding:10px;background:var(--bg-primary);border:1px solid var(--border);border-radius:6px;color:#fff;font-size:14px;margin-bottom:12px;">
+                        <option value="">-- Vyberte dokument --</option>
+                    </select>
+                    <button class="btn-secondary" onclick="loadDocumentsForAnalysis()">Načíst dokumenty</button>
+                </div>
+                <div class="detail-section" id="analysis-text-area" style="display:none;">
+                    <h4>Krok 2: Text k analýze</h4>
+                    <textarea id="analysis-input" style="width:100%;min-height:200px;background:var(--bg-primary);border:1px solid var(--border);border-radius:6px;padding:14px;color:#fff;font-size:14px;resize:vertical;" placeholder="Text se načte z dokumentu nebo jej vložte ručně..."></textarea>
+                    <div style="display:flex;gap:10px;margin-top:12px;">
+                        <button class="btn-primary" onclick="runAnalysis()">Spustit analýzu</button>
+                        <button class="btn-secondary" onclick="document.getElementById('analysis-input').value='';">Vymazat</button>
+                    </div>
+                </div>
+                <div id="analysis-results" style="display:none;" class="detail-section">
+                    <h4>Výsledky analýzy</h4>
+                    <div id="analysis-output" style="color:var(--text-secondary);line-height:1.6;"></div>
+                </div>
+            `;
+        }
+
+        function loadDocumentsForAnalysis() {
+            const caseId = document.getElementById('analysis-case-select').value;
+            const caseData = APP.getCase(caseId);
+            if (!caseData) return;
+            const docSelect = document.getElementById('analysis-doc-select');
+            docSelect.innerHTML = '<option value="">-- Vyberte dokument --</option>';
+            (caseData.documents || []).forEach(doc => {
+                docSelect.innerHTML += `<option value="${doc.id}">${doc.name}</option>`;
+            });
+            if ((caseData.documents || []).length > 0) {
+                docSelect.innerHTML += `<option value="all">-- Všechny dokumenty (sloučené) --</option>`;
+            }
+            document.getElementById('analysis-text-area').style.display = 'block';
+            document.getElementById('analysis-input').value = 'Vyberte dokument a text se načte automaticky.';
+        }
+
+        document.addEventListener('change', function(e) {
+            if (e.target.id === 'analysis-doc-select') {
+                const val = e.target.value;
+                if (val && val !== 'all' && val !== '') {
+                    const caseId = document.getElementById('analysis-case-select').value;
+                    const caseData = APP.getCase(caseId);
+                    if (caseData) {
+                        const doc = (caseData.documents || []).find(d => d.id === val);
+                        if (doc && doc.textContent) {
+                            document.getElementById('analysis-input').value = doc.textContent;
+                        } else {
+                            document.getElementById('analysis-input').value = 'Text tohoto dokumentu není k dispozici.';
+                        }
+                    }
+                } else if (val === 'all') {
+                    const caseId = document.getElementById('analysis-case-select').value;
+                    const caseData = APP.getCase(caseId);
+                    if (caseData) {
+                        const allText = (caseData.documents || []).map(d => d.textContent || '').filter(t => t.length > 0).join('\n\n---\n\n');
+                        document.getElementById('analysis-input').value = allText || 'Žádný text.';
+                    }
+                }
+            }
+        });
+
+        function runAnalysis() {
+            const input = document.getElementById('analysis-input').value.trim();
+            const results = document.getElementById('analysis-results');
+            const output = document.getElementById('analysis-output');
+            if (!input) {
+                output.innerHTML = '<span style="color:var(--danger);">❌ Vložte prosím text.</span>';
+                results.style.display = 'block';
+                return;
+            }
+
+            let foundParas = [];
+            const regex = /§\s*(\d+[a-z]?)/gi;
+            let match;
+            while ((match = regex.exec(input)) !== null) {
+                foundParas.push(match[1]);
+            }
+            foundParas = [...new Set(foundParas)];
+
+            const keywords = ['důkaz', 'svědek', 'obviněný', 'poškozený', 'znalec', 'protokol', 'výpověď', 'obžaloba', 'rozsudek', 'usnesení', 'odvolání', 'dovolání', 'vazba', 'nepřípustný', 'zajištění', 'recidiva', 'polehčující', 'přitěžující'];
+            let foundKeywords = keywords.filter(k => input.toLowerCase().includes(k));
+
+            let evidenceFor = 0, evidenceAgainst = 0;
+            const evidenceRegex = /důkaz\s+pro\s+obviněného|důkaz\s+proti\s+obviněnému/gi;
+            let evMatch;
+            while ((evMatch = evidenceRegex.exec(input)) !== null) {
+                if (evMatch[0].toLowerCase().includes('proti')) evidenceAgainst++;
+                else evidenceFor++;
+            }
+            if (evidenceFor === 0 && evidenceAgainst === 0) {
+                if (input.toLowerCase().includes('důkaz') && input.toLowerCase().includes('obviněný')) {
+                    evidenceFor = 1;
+                }
+            }
+
+            let polehčující = [], přitěžující = [];
+            if (input.toLowerCase().includes('polehčující')) polehčující.push('Nalezeno slovo "polehčující"');
+            if (input.toLowerCase().includes('přitěžující')) přitěžující.push('Nalezeno slovo "přitěžující"');
+            if (input.toLowerCase().includes('recidiva')) přitěžující.push('Recidiva – možné přitěžující okolnosti');
+
+            let strategy = [];
+            if (foundParas.length === 0) {
+                strategy.push('⚠️ Nebyly nalezeny žádné paragrafy.');
+            } else {
+                strategy.push(`📌 Nalezeny paragrafy: ${foundParas.join(', ')}`);
+                if (foundParas.some(p => ['146', '145', '144', '143'].includes(p))) {
+                    strategy.push('⚕️ Ublížení na zdraví – zaměřte se na příčinnou souvislost.');
+                }
+                if (foundParas.some(p => ['228', '229', '230'].includes(p))) {
+                    strategy.push('💰 Majetková trestná činnost – zaměřte se na výši škody.');
+                }
+                if (foundParas.some(p => ['240', '241'].includes(p))) {
+                    strategy.push('🚗 Dopravní trestný čin – zaměřte se na alkohol a rychlost.');
+                }
+            }
+            if (foundKeywords.includes('svědek')) {
+                strategy.push('👥 Analyzujte věrohodnost svědků – hledejte rozpory.');
+            }
+            if (foundKeywords.includes('znalec')) {
+                strategy.push('🔬 Zkontrolujte znalecký posudek – může být napaden.');
+            }
+            if (foundKeywords.includes('vazba')) {
+                strategy.push('🔒 Klient je ve vazbě – připravte návrh na propuštění.');
+            }
+            if (evidenceAgainst > evidenceFor) {
+                strategy.push('⚠️ Převaha důkazů proti obviněnému – hledejte procesní chyby.');
+            } else {
+                strategy.push('✅ Důkazní situace vyrovnaná nebo ve prospěch obviněného.');
+            }
+
+            let html = `
+                <div style="color:var(--gold);font-weight:600;margin-bottom:10px;">🔍 Paragrafy:</div>
+                <div style="margin-bottom:16px;">
+                    ${foundParas.length === 0 ? '<span style="color:var(--text-secondary);">Žádné</span>' : foundParas.map(p => `<span class="tag">§ ${p}</span>`).join(' ')}
+                </div>
+
+                <div style="color:var(--gold);font-weight:600;margin-bottom:10px;">📌 Klíčová slova:</div>
+                <div style="margin-bottom:16px;">
+                    ${foundKeywords.length === 0 ? '<span style="color:var(--text-secondary);">Žádná</span>' : foundKeywords.map(k => `<span class="tag-keyword">${k}</span>`).join(' ')}
+                </div>
+
+                <div style="color:var(--gold);font-weight:600;margin-bottom:10px;">📊 Důkazní situace:</div>
+                <div style="display:flex;gap:20px;margin-bottom:16px;">
+                    <div><span style="color:var(--success);">● Pro obviněného:</span> ${evidenceFor}</div>
+                    <div><span style="color:var(--danger);">● Proti obviněnému:</span> ${evidenceAgainst}</div>
+                </div>
+
+                <div style="color:var(--gold);font-weight:600;margin-bottom:10px;">💡 Návrh strategie:</div>
+                <ul style="list-style:none;padding:0;margin-bottom:16px;">
+                    ${strategy.map(s => `<li style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);">${s}</li>`).join('')}
+                </ul>
+
+                ${polehčující.length > 0 ? `
+                    <div style="color:var(--gold);font-weight:600;margin-bottom:10px;">⚖️ Polehčující okolnosti:</div>
+                    <ul style="list-style:none;padding:0;">${polehčující.map(s => `<li style="padding:4px 0;">✅ ${s}</li>`).join('')}</ul>
+                ` : ''}
+
+                ${přitěžující.length > 0 ? `
+                    <div style="color:var(--gold);font-weight:600;margin-bottom:10px;">⚖️ Přitěžující okolnosti:</div>
+                    <ul style="list-style:none;padding:0;">${přitěžující.map(s => `<li style="padding:4px 0;">⚠️ ${s}</li>`).join('')}</ul>
+                ` : ''}
+            `;
+
+            output.innerHTML = html;
+            results.style.display = 'block';
+        }
+
+        function renderSettings(container) {
+            container.innerHTML = `
+                <div class="dashboard-header"><h2>⚙️ Nastavení</h2></div>
+                <div class="detail-section">
+                    <h4>Uživatel</h4>
+                    <div class="field"><label>Jméno</label><span>${APP.currentUser ? APP.currentUser.name : ''}</span></div>
+                    <div class="field"><label>Uživatelské jméno</label><span>${APP.currentUser ? APP.currentUser.username : ''}</span></div>
+                </div>
+                <div class="detail-section">
+                    <h4>Zálohování</h4>
+                    <button class="btn-secondary" onclick="backupData()">Stáhnout zálohu</button>
+                    <button class="btn-secondary" onclick="document.getElementById('restore-input').click()">Obnovit</button>
+                    <input type="file" id="restore-input" style="display:none;" accept=".json" onchange="restoreData(event)">
+                </div>
+            `;
+        }
+
+        // ============================================================
+        // CASE DETAIL (VŠECHNA POLE VČETNĚ DATOVÉ SCHRÁNKY)
+        // ============================================================
+        function openCaseDetail(caseId) {
+            const c = APP.getCase(caseId);
+            if (!c) return;
+            const deadlines = calculateDeadlines(c);
+            const container = document.getElementById('content');
+            container.innerHTML = `
+                <div class="detail-header">
+                    <h2>📁 ${c.clientName || 'Nejmenovaný klient'}</h2>
+                    <div>
+                        <button class="btn-secondary" onclick="openEditCaseModal('${c.id}')">Upravit</button>
+                        <button class="btn-secondary" onclick="openAddDocumentModal('${c.id}')">+ Dokument</button>
+                        <button class="btn-primary" onclick="loadView('cases')">← Zpět</button>
+                    </div>
+                </div>
+                ${deadlines.length > 0 ? `
+                    <div class="detail-section" style="border-left:4px solid ${getDeadlineColor(deadlines[0].daysLeft)};">
+                        <h4>⏰ Lhůty</h4>
+                        ${deadlines.map(d => `
+                            <div class="field">
+                                <label>${d.label}</label>
+                                <span style="color:${getDeadlineColor(d.daysLeft)};">
+                                    ${d.deadline.toLocaleDateString()} (${d.daysLeft < 0 ? 'PROPADLO' : d.daysLeft + ' dnů'})
+                                </span>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+                <div class="detail-section">
+                    <h4>👤 Klient</h4>
+                    <div class="field"><label>Jméno</label><span>${c.clientName || 'neuvedeno'}</span></div>
+                    <div class="field"><label>Datum narození</label><span>${c.birthDate || 'neuvedeno'}</span></div>
+                    <div class="field"><label>Rodné číslo</label><span>${c.birthId || 'neuvedeno'}</span></div>
+                    <div class="field"><label>Datová schránka</label><span>${c.dataBox || 'neuvedeno'}</span></div>
+                    <div class="field"><label>Trvalé bydliště</label><span>${c.address || 'neuvedeno'}</span></div>
+                </div>
+                <div class="detail-section">
+                    <h4>Základní informace</h4>
+                    <div class="field"><label>Spisová značka</label><span>${c.spisZnacka || 'neuvedena'}</span></div>
+                    <div class="field"><label>Status</label><span style="color:${c.status === 'urgent' ? 'var(--danger)' : 'var(--success)'};">${c.status || 'nový'}</span></div>
+                    <div class="field"><label>Obvinění</label><span>${(c.obvineni || []).map(p => `§ ${p}`).join(', ') || 'žádné'}</span></div>
+                    <div class="field"><label>Soudce</label><span>${c.judge || 'neuveden'}</span></div>
+                    <div class="field"><label>Státní zástupce</label><span>${c.prosecutor || 'neuveden'}</span></div>
+                    <div class="field"><label>Datum rozsudku</label><span>${c.judgmentDate ? new Date(c.judgmentDate).toLocaleDateString() : 'není zadáno'}</span></div>
+                    <div class="field"><label>Datum vzetí do vazby</label><span>${c.custodyDate ? new Date(c.custodyDate).toLocaleDateString() : 'není zadáno'}</span></div>
+                </div>
+                <div class="detail-section">
+                    <h4>📄 Dokumenty (${(c.documents || []).length})</h4>
+                    ${(c.documents || []).length === 0 ? '<div style="color:var(--text-secondary);">Žádné dokumenty</div>' : (c.documents || []).map(d => `
+                        <div class="doc-item">
+                            <div>
+                                <div class="doc-name">📄 ${d.name}</div>
+                                <div class="doc-meta">${new Date(d.date).toLocaleDateString()} • ${d.textContent ? (d.textContent.length + ' znaků') : 'bez textu'}</div>
+                            </div>
+                            <div class="doc-actions">
+                                ${d.textContent ? `<button class="btn-analyze" onclick="analyzeDocument('${c.id}','${d.id}')">Analyzovat</button>` : ''}
+                                <button onclick="deleteDocument('${c.id}','${d.id}')" style="background:none;border:none;color:var(--text-secondary);cursor:pointer;">🗑️</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // ============================================================
+        // ADD DOCUMENT (s automatickým vyplněním všech polí)
+        // ============================================================
+        let pendingFileData = null;
+
+        function openAddDocumentModal(caseId) {
+            pendingFileData = null;
+            openModal(`
+                <h2>📄 Přidat dokument</h2>
+                <input type="text" id="doc-name" placeholder="Název dokumentu" value="Obžaloba">
+                <div class="file-upload-area" onclick="document.getElementById('doc-file-input').click()">
+                    <span class="icon">📤</span>
+                    <span class="text">Klikněte pro výběr PDF</span>
+                    <div class="filename" id="doc-filename">Žádný soubor</div>
+                </div>
+                <input type="file" id="doc-file-input" accept=".pdf" style="display:none;" onchange="handleFileSelect(event, '${caseId}')">
+                <div id="doc-loading" style="margin-top:8px;color:var(--text-secondary);font-size:12px;display:none;">⏳ Načítám...</div>
+                <div class="btn-row">
+                    <button class="btn-cancel" onclick="closeModal()">Zrušit</button>
+                    <button class="btn-save" onclick="saveDocument('${caseId}')">Uložit dokument</button>
+                </div>
+            `);
+        }
+
+        function handleFileSelect(event, caseId) {
+            const file = event.target.files[0];
+            if (!file) return;
+            document.getElementById('doc-filename').textContent = file.name;
+            document.getElementById('doc-loading').style.display = 'block';
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const arrayBuffer = e.target.result;
+                const typedarray = new Uint8Array(arrayBuffer);
+                pdfjsLib.getDocument(typedarray).promise.then(function(pdf) {
+                    let fullText = '';
+                    const promises = [];
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        promises.push(pdf.getPage(i).then(page => page.getTextContent().then(tc => tc.items.map(item => item.str).join(' '))));
+                    }
+                    Promise.all(promises).then(pagesText => {
+                        fullText = pagesText.join('\n\n');
+                        pendingFileData = {
+                            name: file.name,
+                            textContent: fullText,
+                            fileData: arrayBuffer
+                        };
+                        document.getElementById('doc-loading').textContent = '✅ Načteno ' + fullText.length + ' znaků';
+                        document.getElementById('doc-loading').style.color = 'var(--success)';
+                        const nameInput = document.getElementById('doc-name');
+                        if (nameInput && (!nameInput.value || nameInput.value === 'Obžaloba')) {
+                            nameInput.value = file.name.replace('.pdf', '');
+                        }
+
+                        // --- AUTOMATICKÉ VYPLNĚNÍ VŠECH POLÍ ---
+                        const info = extractClientInfo(fullText);
+                        const c = APP.getCase(caseId);
+                        if (c) {
+                            let updated = false;
+                            if (info.clientName && !c.clientName) {
+                                c.clientName = info.clientName;
+                                updated = true;
+                            }
+                            if (info.birthDate && !c.birthDate) {
+                                c.birthDate = info.birthDate;
+                                updated = true;
+                            }
+                            if (info.birthId && !c.birthId) {
+                                c.birthId = info.birthId;
+                                updated = true;
+                            }
+                            if (info.dataBox && !c.dataBox) {
+                                c.dataBox = info.dataBox;
+                                updated = true;
+                            }
+                            if (info.address && !c.address) {
+                                c.address = info.address;
+                                updated = true;
+                            }
+                            if (info.spisZnacka && !c.spisZnacka) {
+                                c.spisZnacka = info.spisZnacka;
+                                updated = true;
+                            }
+                            if (info.judge && !c.judge) {
+                                c.judge = info.judge;
+                                updated = true;
+                            }
+                            if (info.prosecutor && !c.prosecutor) {
+                                c.prosecutor = info.prosecutor;
+                                updated = true;
+                            }
+                            if (info.obvineni.length > 0) {
+                                const existing = c.obvineni || [];
+                                const combined = [...new Set([...existing, ...info.obvineni])];
+                                c.obvineni = combined;
+                                updated = true;
+                            }
+                            if (updated) {
+                                APP.updateCase(caseId, {
+                                    clientName: c.clientName,
+                                    birthDate: c.birthDate,
+                                    birthId: c.birthId,
+                                    dataBox: c.dataBox,
+                                    address: c.address,
+                                    spisZnacka: c.spisZnacka,
+                                    judge: c.judge,
+                                    prosecutor: c.prosecutor,
+                                    obvineni: c.obvineni
+                                });
+                            }
+                        }
+                    });
+                }).catch(err => {
+                    document.getElementById('doc-loading').textContent = '❌ Chyba PDF: ' + err.message;
+                    document.getElementById('doc-loading').style.color = 'var(--danger)';
+                    pendingFileData = null;
+                });
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function saveDocument(caseId) {
+            const name = document.getElementById('doc-name').value.trim() || 'Nepojmenovaný';
+            if (!pendingFileData) {
+                alert('Nejprve vyberte PDF soubor.');
+                return;
+            }
+            const doc = {
+                id: 'doc_' + Date.now(),
+                name: name,
+                date: new Date().toISOString(),
+                textContent: pendingFileData.textContent || '',
+                fileName: pendingFileData.name,
+                fileSize: pendingFileData.fileData ? pendingFileData.fileData.byteLength : 0
+            };
+            const c = APP.getCase(caseId);
+            if (!c) return;
+            if (!c.documents) c.documents = [];
+            c.documents.push(doc);
+            APP.updateCase(caseId, { documents: c.documents });
+            closeModal();
+            openCaseDetail(caseId);
+        }
+
+        function deleteDocument(caseId, docId) {
+            if (!confirm('Smazat dokument?')) return;
+            const c = APP.getCase(caseId);
+            if (!c) return;
+            c.documents = (c.documents || []).filter(d => d.id !== docId);
+            APP.updateCase(caseId, { documents: c.documents });
+            openCaseDetail(caseId);
+        }
+
+        function analyzeDocument(caseId, docId) {
+            const c = APP.getCase(caseId);
+            if (!c) return;
+            const doc = (c.documents || []).find(d => d.id === docId);
+            if (!doc || !doc.textContent) {
+                alert('Dokument neobsahuje text.');
+                return;
+            }
+            loadView('analysis');
+            setTimeout(() => {
+                document.getElementById('analysis-input').value = doc.textContent;
+                runAnalysis();
+            }, 300);
+        }
+
+        // ============================================================
+        // CASE MANAGEMENT
+        // ============================================================
+        function openNewCaseModal() {
+            openModal(`
+                <h2>📄 Nový případ</h2>
+                <input type="text" id="case-client" placeholder="Jméno klienta" value="Nový klient">
+                <input type="text" id="case-spis" placeholder="Spisová značka" value="">
+                <input type="text" id="case-obvineni" placeholder="§ (např. 146, 228)" value="">
+                <select id="case-status">
+                    <option value="new">Nový</option>
+                    <option value="active" selected>Aktivní</option>
+                    <option value="urgent">Urgentní</option>
+                    <option value="archived">Archivovaný</option>
+                </select>
+                <div class="btn-row">
+                    <button class="btn-cancel" onclick="closeModal()">Zrušit</button>
+                    <button class="btn-save" onclick="saveNewCase()">Uložit</button>
+                </div>
+            `);
+        }
+
+        function saveNewCase() {
+            const client = document.getElementById('case-client').value.trim();
+            const spis = document.getElementById('case-spis').value.trim();
+            const obvineniRaw = document.getElementById('case-obvineni').value.trim();
+            const status = document.getElementById('case-status').value;
+            if (!client) return alert('Zadejte jméno.');
+            const obvineni = obvineniRaw ? obvineniRaw.split(',').map(s => s.trim()).filter(s => s) : [];
+            APP.addCase({
+                id: 'case_' + Date.now(),
+                clientName: client,
+                spisZnacka: spis,
+                obvineni: obvineni,
+                status: status,
+                createdAt: new Date().toISOString(),
+                documents: [],
+                evidence: []
+            });
+            closeModal();
+            loadView(APP.currentView);
+        }
+
+        function openEditCaseModal(caseId) {
+            const c = APP.getCase(caseId);
+            if (!c) return;
+            openModal(`
+                <h2>✏️ Upravit případ</h2>
+                <input type="text" id="edit-client" value="${c.clientName || ''}" placeholder="Jméno">
+                <input type="text" id="edit-spis" value="${c.spisZnacka || ''}" placeholder="Spisová značka">
+                <input type="text" id="edit-obvineni" value="${(c.obvineni || []).join(', ')}" placeholder="§">
+                <select id="edit-status">
+                    <option value="new" ${c.status === 'new' ? 'selected' : ''}>Nový</option>
+                    <option value="active" ${c.status === 'active' ? 'selected' : ''}>Aktivní</option>
+                    <option value="urgent" ${c.status === 'urgent' ? 'selected' : ''}>Urgentní</option>
+                    <option value="archived" ${c.status === 'archived' ? 'selected' : ''}>Archivovaný</option>
+                </select>
+                <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+                    <h4 style="color:var(--text-secondary);font-size:13px;margin-bottom:8px;">Lhůty</h4>
+                    <label style="color:var(--text-secondary);font-size:13px;display:block;margin-bottom:4px;">Datum rozsudku</label>
+                    <input type="date" id="edit-judgment" value="${c.judgmentDate || ''}">
+                    <label style="color:var(--text-secondary);font-size:13px;display:block;margin-bottom:4px;">Datum vzetí do vazby</label>
+                    <input type="date" id="edit-custody" value="${c.custodyDate || ''}">
+                </div>
+                <div class="btn-row">
+                    <button class="btn-cancel" onclick="closeModal()">Zrušit</button>
+                    <button class="btn-save" onclick="saveEditCase('${c.id}')">Uložit</button>
+                </div>
+            `);
+        }
+
+        function saveEditCase(caseId) {
+            const client = document.getElementById('edit-client').value.trim();
+            const spis = document.getElementById('edit-spis').value.trim();
+            const obvineniRaw = document.getElementById('edit-obvineni').value.trim();
+            const status = document.getElementById('edit-status').value;
+            const judgmentDate = document.getElementById('edit-judgment').value || null;
+            const custodyDate = document.getElementById('edit-custody').value || null;
+            if (!client) return alert('Zadejte jméno.');
+            const obvineni = obvineniRaw ? obvineniRaw.split(',').map(s => s.trim()).filter(s => s) : [];
+            APP.updateCase(caseId, { 
+                clientName: client, 
+                spisZnacka: spis, 
+                obvineni, 
+                status,
+                judgmentDate: judgmentDate,
+                custodyDate: custodyDate
+            });
+            closeModal();
+            openCaseDetail(caseId);
+        }
+
+        function deleteCase(caseId) {
+            if (!confirm('Smazat případ?')) return;
+            APP.deleteCase(caseId);
+            loadView(APP.currentView);
+        }
+
+        // ============================================================
+        // BACKUP
+        // ============================================================
+        function backupData() {
+            const blob = new Blob([JSON.stringify(APP._data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `zaloha_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+        }
+
+        function restoreData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.cases && data.users) {
+                        APP._data = data;
+                        APP.save();
+                        alert('Obnoveno!');
+                        loadView(APP.currentView);
+                    } else {
+                        alert('Neplatný soubor.');
+                    }
+                } catch(err) {
+                    alert('Chyba: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ============================================================
+        // MODAL
+        // ============================================================
+        function openModal(html) {
+            document.getElementById('modal-content').innerHTML = html;
+            document.getElementById('modal-overlay').classList.add('active');
+        }
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.remove('active');
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && document.getElementById('login-screen').style.display !== 'none') handleLogin();
+        });
+        APP.init();
+        document.getElementById('login-screen').style.display = 'flex';
+        document.getElementById('app').style.display = 'none';
+    </script>
+</body>
+</html>
